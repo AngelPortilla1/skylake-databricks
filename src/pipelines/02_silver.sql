@@ -23,3 +23,15 @@ AS SELECT
   r._ingested_at
 FROM STREAM(skylake.bronze.flight_states_raw) AS r
 LATERAL VIEW explode(r.states) e AS s;
+
+CREATE OR REFRESH STREAMING TABLE skylake.silver.flight_positions_valid (
+  CONSTRAINT icao24_presente EXPECT (icao24 IS NOT NULL AND length(icao24) = 6) ON VIOLATION DROP ROW,
+  CONSTRAINT snapshot_presente EXPECT (snapshot_ts IS NOT NULL) ON VIOLATION DROP ROW,
+  CONSTRAINT posicion_presente EXPECT (position_ts IS NOT NULL AND latitude IS NOT NULL AND longitude IS NOT NULL) ON VIOLATION DROP ROW,
+  CONSTRAINT latitud_valida EXPECT (latitude BETWEEN -90 AND 90) ON VIOLATION DROP ROW,
+  CONSTRAINT longitud_valida EXPECT (longitude BETWEEN -180 AND 180) ON VIOLATION DROP ROW,
+  CONSTRAINT velocidad_plausible EXPECT (velocity_ms IS NULL OR velocity_ms < 400),
+  CONSTRAINT altitud_plausible EXPECT (baro_altitude_m IS NULL OR baro_altitude_m BETWEEN -500 AND 20000)
+)
+COMMENT 'Posiciones que superan las reglas de calidad declarativas.'
+AS SELECT * FROM STREAM(skylake.silver.flight_positions_typed);

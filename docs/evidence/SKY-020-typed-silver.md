@@ -13,6 +13,8 @@
 - **Archivo:** `src/pipelines/02_silver.sql`
 - **Update ID:** `0c6589dc-281f-4b39-893f-b2e84b6cd9ac` (`COMPLETED`)
 
+![DAG del pipeline skylake_pipeline con flight_positions_typed](SKY-020-pipeline-dag.jpg)
+
 ---
 
 ## 2. Validación de esquema (`DESCRIBE skylake.silver.flight_positions_typed`)
