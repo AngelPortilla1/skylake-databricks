@@ -35,3 +35,12 @@ CREATE OR REFRESH STREAMING TABLE skylake.silver.flight_positions_valid (
 )
 COMMENT 'Posiciones que superan las reglas de calidad declarativas.'
 AS SELECT * FROM STREAM(skylake.silver.flight_positions_typed);
+
+CREATE OR REFRESH STREAMING TABLE skylake.silver.flight_positions
+COMMENT 'Posiciones validas y sin duplicados (clave: icao24 + position_ts).';
+
+CREATE FLOW flight_positions_dedup AS AUTO CDC INTO skylake.silver.flight_positions
+FROM STREAM(skylake.silver.flight_positions_valid)
+KEYS (icao24, position_ts)
+SEQUENCE BY snapshot_ts
+STORED AS SCD TYPE 1;
