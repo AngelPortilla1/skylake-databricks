@@ -44,3 +44,21 @@ FROM STREAM(skylake.silver.flight_positions_valid)
 KEYS (icao24, position_ts)
 SEQUENCE BY snapshot_ts
 STORED AS SCD TYPE 1;
+
+CREATE OR REFRESH STREAMING TABLE skylake.silver.rejected_records
+COMMENT 'Registros que no superan las reglas de calidad estructurales, con el motivo de rechazo.'
+AS SELECT
+  *,
+  CASE
+    WHEN icao24 IS NULL OR length(icao24) <> 6 THEN 'icao24_invalido'
+    WHEN snapshot_ts IS NULL THEN 'snapshot_nulo'
+    WHEN latitude IS NULL OR longitude IS NULL OR position_ts IS NULL THEN 'sin_posicion'
+    WHEN latitude NOT BETWEEN -90 AND 90 THEN 'latitud_fuera_de_rango'
+    WHEN longitude NOT BETWEEN -180 AND 180 THEN 'longitud_fuera_de_rango'
+  END AS reject_reason
+FROM STREAM(skylake.silver.flight_positions_typed)
+WHERE icao24 IS NULL OR length(icao24) <> 6
+   OR snapshot_ts IS NULL
+   OR latitude IS NULL OR longitude IS NULL OR position_ts IS NULL
+   OR latitude NOT BETWEEN -90 AND 90
+   OR longitude NOT BETWEEN -180 AND 180;
