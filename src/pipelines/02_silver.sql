@@ -62,3 +62,26 @@ WHERE icao24 IS NULL OR length(icao24) <> 6
    OR latitude IS NULL OR longitude IS NULL OR position_ts IS NULL
    OR latitude NOT BETWEEN -90 AND 90
    OR longitude NOT BETWEEN -180 AND 180;
+
+CREATE OR REFRESH STREAMING TABLE skylake.silver.aircraft_staging
+COMMENT 'Staging limpio del catalogo de aeronaves con fecha de snapshot extraida del nombre de archivo.'
+AS SELECT
+  lower(trim(icao24)) AS icao24,
+  registration,
+  manufacturer_name,
+  model,
+  operator_name,
+  country,
+  to_date(concat(regexp_extract(_source_file, 'aircraft_([0-9]{4}_[0-9]{2})', 1), '_01'), 'yyyy_MM_dd') AS snapshot_date
+FROM STREAM(skylake.bronze.aircraft_db)
+WHERE icao24 IS NOT NULL;
+
+CREATE OR REFRESH STREAMING TABLE skylake.silver.dim_aircraft_scd2
+COMMENT 'Aeronaves con historial de cambios (SCD Tipo 2).';
+
+CREATE FLOW aircraft_scd2 AS AUTO CDC INTO skylake.silver.dim_aircraft_scd2
+FROM STREAM(skylake.silver.aircraft_staging)
+KEYS (icao24)
+SEQUENCE BY snapshot_date
+COLUMNS * EXCEPT (snapshot_date)
+STORED AS SCD TYPE 2;
