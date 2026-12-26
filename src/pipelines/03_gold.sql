@@ -1,0 +1,60 @@
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.fact_flight_positions
+COMMENT 'Observaciones de posicion por aeronave.'
+CLUSTER BY (position_date, icao24)
+AS SELECT
+  p.icao24,
+  p.callsign,
+  p.origin_country,
+  p.position_ts,
+  CAST(p.position_ts AS DATE)           AS position_date,
+  date_trunc('HOUR', p.position_ts)     AS position_hour,
+  p.latitude,
+  p.longitude,
+  p.baro_altitude_m,
+  p.geo_altitude_m,
+  p.velocity_ms,
+  p.true_track_deg,
+  p.vertical_rate_ms,
+  p.on_ground,
+  p.squawk,
+  h3_longlatash3(p.longitude, p.latitude, 4) AS h3_r4
+FROM skylake.silver.flight_positions p;
+
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.dim_aircraft
+COMMENT 'Dimension de aeronaves con historial de vigencia (SCD Tipo 2).'
+AS SELECT
+  icao24,
+  registration,
+  manufacturer_name,
+  model,
+  operator_name,
+  country,
+  __START_AT        AS valid_from,
+  __END_AT          AS valid_to,
+  (__END_AT IS NULL) AS is_current
+FROM skylake.silver.dim_aircraft_scd2;
+
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.dim_country
+COMMENT 'Dimension de paises de origen de las aeronaves.'
+AS SELECT DISTINCT
+  origin_country AS country_name
+FROM skylake.silver.flight_positions
+WHERE origin_country IS NOT NULL;
+
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.dim_time
+COMMENT 'Dimension horaria de calendario (2026-11-01 a 2027-12-31).'
+AS SELECT
+  h                       AS hour_ts,
+  CAST(h AS DATE)         AS date,
+  hour(h)                 AS hour_of_day,
+  dayofweek(h)            AS day_of_week,
+  dayofweek(h) IN (1, 7)  AS is_weekend
+FROM (
+  SELECT explode(
+    sequence(
+      to_timestamp('2026-11-01'),
+      to_timestamp('2027-12-31'),
+      INTERVAL 1 HOUR
+    )
+  ) AS h
+);
