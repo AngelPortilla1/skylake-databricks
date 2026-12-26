@@ -70,6 +70,7 @@ El directorio `data/sample/` incluye **20 snapshots reales** capturados de OpenS
 ## Documentación adicional
 
 - [Guía de contribución y convenciones (`CONTRIBUTING.md`)](CONTRIBUTING.md)
+- [Modelo dimensional de Gold (`docs/model.md`)](docs/model.md)
 - [Catálogo de reglas de calidad en Silver (`docs/quality-rules.md`)](docs/quality-rules.md)
 - [Bitácora de hallazgos en Free Edition (`docs/free-edition-findings.md`)](docs/free-edition-findings.md)
 - [Decisiones de arquitectura (`docs/decisions/`)](docs/decisions/)
