@@ -58,3 +58,19 @@ FROM (
     )
   ) AS h
 );
+
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.traffic_density_h3
+COMMENT 'Densidad de trafico por hexagono H3 (resolucion 4) y hora.'
+CLUSTER BY (position_hour)
+AS SELECT
+  h3_r4                  AS h3_cell,
+  position_hour,
+  count(DISTINCT icao24) AS aircraft_count,
+  count(*)               AS observations,
+  avg(baro_altitude_m)   AS avg_altitude_m,
+  avg(velocity_ms)       AS avg_velocity_ms,
+  avg(latitude)          AS center_lat,
+  avg(longitude)         AS center_lon
+FROM skylake.gold.fact_flight_positions
+WHERE on_ground = false AND h3_r4 IS NOT NULL
+GROUP BY h3_r4, position_hour;
