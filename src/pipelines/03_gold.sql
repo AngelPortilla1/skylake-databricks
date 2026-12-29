@@ -74,3 +74,18 @@ AS SELECT
 FROM skylake.gold.fact_flight_positions
 WHERE on_ground = false AND h3_r4 IS NOT NULL
 GROUP BY h3_r4, position_hour;
+
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.country_hourly_metrics
+COMMENT 'Metricas horarias por pais de origen.'
+CLUSTER BY (position_hour)
+AS SELECT
+  origin_country,
+  position_hour,
+  count(DISTINCT icao24) AS active_aircraft,
+  avg(velocity_ms) * 3.6 AS avg_speed_kmh,
+  avg(baro_altitude_m)   AS avg_altitude_m,
+  count_if(on_ground)    AS observations_on_ground,
+  count(*)               AS observations
+FROM skylake.gold.fact_flight_positions
+WHERE origin_country IS NOT NULL
+GROUP BY origin_country, position_hour;
