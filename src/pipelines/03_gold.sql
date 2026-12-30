@@ -89,3 +89,38 @@ AS SELECT
 FROM skylake.gold.fact_flight_positions
 WHERE origin_country IS NOT NULL
 GROUP BY origin_country, position_hour;
+
+CREATE OR REFRESH MATERIALIZED VIEW skylake.gold.flight_anomalies
+COMMENT 'Anomalias heuristicas por reglas: descenso brusco y squawk de emergencia.'
+AS
+SELECT
+  icao24,
+  callsign,
+  origin_country,
+  position_ts,
+  latitude,
+  longitude,
+  baro_altitude_m,
+  vertical_rate_ms,
+  squawk,
+  'descenso_brusco' AS anomaly_type
+FROM skylake.gold.fact_flight_positions
+WHERE on_ground = false AND baro_altitude_m > 3000 AND vertical_rate_ms < -20
+UNION ALL
+SELECT
+  icao24,
+  callsign,
+  origin_country,
+  position_ts,
+  latitude,
+  longitude,
+  baro_altitude_m,
+  vertical_rate_ms,
+  squawk,
+  CASE squawk
+    WHEN '7500' THEN 'squawk_7500_secuestro'
+    WHEN '7600' THEN 'squawk_7600_falla_radio'
+    WHEN '7700' THEN 'squawk_7700_emergencia'
+  END AS anomaly_type
+FROM skylake.gold.fact_flight_positions
+WHERE squawk IN ('7500', '7600', '7700');
