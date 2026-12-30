@@ -13,7 +13,7 @@ Este proyecto demuestra la implementación de un Lakehouse moderno adaptado a la
 - **Orquestación y observabilidad** con Lakeflow Jobs, control de frescura y registro de métricas desde `event_log`.
 - **Infraestructura como código y CI/CD** mediante Databricks Asset Bundles (DABs) y GitHub Actions.
 
-> **Nota sobre detección de anomalías:** Las reglas implementadas en Gold (`skylake.gold.flight_anomalies`) son heurísticas basadas en conocimiento del dominio y no constituyen un sistema de seguridad operacional; los datos ADS-B contienen ruido y pueden presentar falsos positivos.
+> **Nota sobre detección de anomalías (`skylake.gold.flight_anomalies`):** Las reglas implementadas en Gold (`descenso_brusco` y códigos transpondedor `squawk_7500_secuestro`, `squawk_7600_falla_radio`, `squawk_7700_emergencia`) son heurísticas exploratorias basadas en conocimiento del dominio y **no constituyen un sistema de seguridad operacional**. En la revisión manual de 5 casos reales (`docs/evidence/SKY-033-flight-anomalies.md`), **4 de 5 (~80 %)** resultaron falsos positivos explicados por ruido ADS-B, maniobras de entrenamiento militar/acrobático o cambios de squawk en tierra sin altitud reportada.
 
 ---
 
